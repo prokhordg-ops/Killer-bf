@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>БФ КЛИКЕР</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:10px;background:#101522;color:white;font-family:Arial;user-select:none;-webkit-user-select:none}
+h1{text-align:center;color:#a8ff9d;margin:10px}
+#money{text-align:center;font-size:25px;font-weight:bold;margin:12px}
+.game{display:grid;grid-template-columns:55% 45%;gap:7px;max-width:750px;margin:auto}
+.left,.shop{background:#20283a;border:2px solid #46516b;border-radius:15px;padding:9px;min-width:0}
+.left{text-align:center}
+.shop{height:490px;overflow-y:auto}
+h2{font-size:17px;text-align:center}
+.stats{background:#111b2c;border-radius:10px;padding:9px;font-size:12px;line-height:1.8;margin-bottom:12px}
+#fruit{width:100%;aspect-ratio:1;border:2px solid #687c91;border-radius:12px;background:#182331;display:flex;align-items:center;justify-content:center;touch-action:none;padding:7px;overflow:hidden}
+#fruit img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#fruitEmoji{font-size:90px;display:none;pointer-events:none}
+#fruit:active{transform:scale(.92)}
+#taptext{color:#a8ff9d;font-weight:bold;margin:10px 0;min-height:18px}
+.upgrade{background:#303c55;border-radius:10px;padding:9px;margin-bottom:9px}
+.upgrade b{font-size:13px}
+.upgrade p{font-size:11px;color:#cbd2e2;margin:6px 0}
+button{cursor:pointer;touch-action:manipulation}
+button.buy{width:100%;padding:10px;border:0;border-radius:8px;background:#7958df;color:white;font-weight:bold}
+button:disabled{opacity:.45}
+#reset{display:block;margin:15px auto;background:#943e4a;color:white;border:0;padding:11px 20px;border-radius:9px}
+#adminOpen{display:block;margin:10px auto;background:#333c52;color:white;border:1px solid #8291b1;padding:10px 18px;border-radius:9px}
+#login,#admin{display:none;position:fixed;inset:0;background:#080d19ee;z-index:10;align-items:center;justify-content:center;padding:15px}
+.panel{width:100%;max-width:390px;max-height:90vh;overflow:auto;background:#202b40;border:2px solid #a477ff;border-radius:18px;padding:17px}
+.panel h2{color:#c7a6ff;font-size:22px}
+.panel input{width:100%;padding:13px;border-radius:9px;border:0;margin:10px 0;font-size:18px;background:white;color:#111;user-select:text;-webkit-user-select:text;pointer-events:auto}
+.panel button{border:0;border-radius:9px;padding:11px;background:#7652d9;color:white;font-weight:bold}
+.panel .wide{width:100%;margin-top:8px}
+.panel label{display:block;margin-top:16px;font-size:14px}
+.panel input[type=range]{padding:0;accent-color:#a477ff}
+.value{color:#a8ff9d;font-weight:bold}
+.red{background:#a13d52!important}
+.green{background:#238a60!important}
+.adminSection{border-top:1px solid #53617b;margin-top:16px;padding-top:8px}
+#loginError{color:#ff8585;min-height:20px}
+</style>
+</head>
+<body>
+
+<h1>🐉 БФ КЛИКЕР</h1>
+<div id="money">КЛИКИ: <span id="score">0</span></div>
+
+<div class="game">
+<section class="left">
+<h2 id="fruitName">DRAGON FRUIT</h2>
+<div class="stats">
+👆 За клик: <b id="tapStat">1</b><br>
+🤖 Автоклик: <b id="autoStat">0</b><br>
+⏱ Каждые: <b id="timeStat">10 секунд</b>
+</div>
+<button id="fruit" type="button">
+<img id="fruitImage" alt="Фрукт">
+<span id="fruitEmoji">🐉</span>
+</button>
+<div id="taptext">НАЖИМАЙ НА ФРУКТ!</div>
+<div class="stats">
+Уровень фрукта: <b id="fruitLevel">1</b><br>
+⭐ Множитель: <b id="multiplierStat">x1</b><br>
+💥 Критический шанс: <b id="critStat">0%</b>
+</div>
+</section>
+
+<section class="shop">
+<h2>🛒 ПРОКАЧКИ</h2>
+<div class="upgrade"><b>👆 Сильный клик</b><p>Добавляет +1 за нажатие.</p><button class="buy" id="buyTap"></button></div>
+<div class="upgrade"><b>🤖 Автоклик</b><p>Автоматически приносит клики.</p><button class="buy" id="buyAuto"></button></div>
+<div class="upgrade"><b>⚡ Быстрый автоклик</b><p>Ускоряет автоклик.</p><button class="buy" id="buySpeed"></button></div>
+<div class="upgrade"><b>💥 Мощный автоклик</b><p>Увеличивает силу автоклика.</p><button class="buy" id="buyPower"></button></div>
+<div class="upgrade"><b>🐉 ПРОКАЧКА ФРУКТА</b><p id="nextFruit"></p><button class="buy" id="buyFruit"></button></div>
+<div class="upgrade"><b>🍀 Критический клик</b><p>Шанс получить двойную награду.</p><button class="buy" id="buyCrit"></button></div>
+<div class="upgrade"><b>✨ Множитель кликов</b><p>Увеличивает награду за тап.</p><button class="buy" id="buyMultiplier"></button></div>
+<div class="upgrade"><b>👆 Двойной клик</b><p>Удваивает силу нажатия.</p><button class="buy" id="buyDouble"></button></div>
+<div class="upgrade"><b>🤖 Супер автоклик</b><p>Усиливает автоматические клики.</p><button class="buy" id="buySuper"></button></div>
+<div class="upgrade"><b>💰 Золотой клик</b><p>Добавляет бонус за нажатие.</p><button class="buy" id="buyGold"></button></div>
+</section>
+</div>
+
+<button id="reset">Сбросить игру</button>
+<button id="adminOpen">⚙️ Админ-панель</button>
+
+<div id="login">
+ <div class="panel">
+  <h2>🔐 Вход администратора</h2>
+  <p>Введи секретный код:</p>
+  <form id="loginForm">
+   <input id="adminCode" type="text" inputmode="text" placeholder="Код доступа" autocomplete="off" autocapitalize="off" spellcheck="false">
+   <button class="wide" type="submit">ВОЙТИ</button>
+   <button class="wide red" type="button" id="cancelLogin">ОТМЕНА</button>
+   <p id="loginError"></p>
+  </form>
+ </div>
+</div>
+
+<div id="admin">
+ <div class="panel">
+  <h2>👑 АДМИН-ПАНЕЛЬ</h2>
+  <p>Управление БФ КЛИКЕРОМ</p>
+
+  <button class="wide green" id="infinite">Бесконечные клики: ВЫКЛ</button>
+
+  <div class="adminSection">
+   <label>Кликов за нажатие: <span class="value" id="tapValue">1</span></label>
+   <input type="range" id="tapSlider" min="1" max="1000000" value="1">
+   <label>Автоклик за раз: <span class="value" id="autoValue">1</span></label>
+   <input type="range" id="autoSlider" min="1" max="100000" value="1">
+   <label>Скорость автоклика: <span class="value" id="speedValue">10</span> секунд</label>
+   <input type="range" id="speedSlider" min="1" max="60" value="10">
+  </div>
+
+  <div class="adminSection">
+   <label>Выдать клики:</label>
+   <input id="giveAmount" type="number" min="0" value="100000">
+   <button class="wide" id="give">ВЫДАТЬ КЛИКИ</button>
+
+   <label>Забрать клики:</label>
+   <input id="takeAmount" type="number" min="0" value="1000">
+   <button class="wide red" id="take">ЗАБРАТЬ КЛИКИ</button>
+
+   <label>Установить точное количество:</label>
+   <input id="setAmount" type="number" min="0" value="0">
+   <button class="wide" id="setScore">УСТАНОВИТЬ КЛИКИ</button>
+  </div>
+
+  <div class="adminSection">
+   <button class="wide" id="unlock">🔓 Открыть все фрукты</button>
+   <button class="wide" id="freeUpgrades">⭐ Бесплатные прокачки: ВЫКЛ</button>
+   <button class="wide" id="maxStats">🚀 Максимальные характеристики</button>
+   <button class="wide" id="nextFruitAdmin">🍇 Следующий фрукт</button>
+   <button class="wide" id="previousFruitAdmin">⬅️ Предыдущий фрукт</button>
+   <button class="wide" id="setDragon">🐉 Поставить Dragon</button>
+   <button class="wide" id="setKitsune">🦊 Поставить Kitsune</button>
+  </div>
+
+  <div class="adminSection">
+   <button class="wide" id="resetUpgrades">🔄 Сбросить прокачки</button>
+   <button class="wide" id="resetProgress">🗑️ Сбросить весь прогресс</button>
+  </div>
+
+  <button class="wide red" id="closeAdmin">ЗАКРЫТЬ АДМИНКУ</button>
+ </div>
+</div>
+
+<!-- ВТОРАЯ АДМИНКА -->
+<div id="dogAdmin" style="display:none;position:fixed;inset:0;background:#080d19ee;z-index:11;align-items:center;justify-content:center;padding:15px">
+ <div class="panel" style="border-color:#777">
+  <h2 style="color:#ddd">🐶 МАЛЕНЬКАЯ АДМИНКА</h2>
+  <p>Ограниченные возможности</p>
+
+  <button class="wide green" id="dogGive">🎁 Получить 1000 кликов</button>
+  <button class="wide" id="dogTap">👆 Сила клика +1</button>
+  <button class="wide" id="dogAuto">🤖 Автоклик +1</button>
+  <button class="wide" id="dogSpeed">⚡ Ускорить автоклик на 1 секунду</button>
+  <button class="wide" id="dogFruit">🍇 Следующий фрукт</button>
+  <button class="wide" id="dogCrit">🍀 Критический шанс +5%</button>
+  <button class="wide red" id="dogClose">ЗАКРЫТЬ</button>
+ </div>
+</div>
+
+<script>
+const fruitImageBase="https://blox-fruits.com/wp-content/uploads/2023/10/";
+const fruitImage=name=>fruitImageBase+name+"-Fruit-Blox-Fruits.webp";
+
+const fruits=[
+{name:"DRAGON FRUIT",cost:0,emoji:"🐉",image:"https://asset.gamersberg.com/Blox-Fruits/physical/mythical/DragonFruitWest.webp"},
+{name:"ROCKET FRUIT",cost:100,emoji:"🚀",image:fruitImage("Rocket")},
+{name:"SPIN FRUIT",cost:200,emoji:"🌀",image:fruitImage("Spin")},
+{name:"CHOP FRUIT",cost:250,emoji:"✂️",image:fruitImage("Chop")},
+{name:"SPRING FRUIT",cost:300,emoji:"🌀",image:fruitImage("Spring")},
+{name:"BOMB FRUIT",cost:350,emoji:"💣",image:fruitImage("Bomb")},
+{name:"SMOKE FRUIT",cost:400,emoji:"💨",image:fruitImage("Smoke")},
+{name:"SPIKE FRUIT",cost:450,emoji:"🔱",image:fruitImage("Spike")},
+{name:"FLAME FRUIT",cost:600,emoji:"🔥",image:"https://wikiassets.net/bloxfruits-3bec24/images/1a8e8dccd170a9a737b6c231683648e0.webp"},
+{name:"ICE FRUIT",cost:900,emoji:"🧊",image:"https://cdn.salla.sa/jDznl/474c146b-eff5-4050-a6e2-3636a67b7b42-1000x1000-pZIWvBDeBiWBTCyNgOiUdHPSzsW0mPCqSl9pUaNO.png"},
+{name:"SAND FRUIT",cost:1300,emoji:"🏜️",image:fruitImage("Sand")},
+{name:"DARK FRUIT",cost:1800,emoji:"🌑",image:"https://cdn.wikiwiki.jp/to/w/bloxfruits/Dark/%3A%3Aref/IMG_1547.webp?rev=ed9d93c48328359904961d9b690ccc06&t=20250108081334"},
+{name:"LIGHT FRUIT",cost:2500,emoji:"✨",image:"https://cdn.sanity.io/images/pbk1a462/production/bc117ee78b8e00175d593e7130efa01b093e50c7-400x400.webp"},
+{name:"MAGMA FRUIT",cost:3500,emoji:"🌋",image:fruitImage("Magma")},
+{name:"QUAKE FRUIT",cost:5000,emoji:"🌎",image:fruitImage("Quake")},
+{name:"BUDDHA FRUIT",cost:7000,emoji:"🧘",image:fruitImage("Buddha")},
+{name:"LOVE FRUIT",cost:9000,emoji:"💗",image:fruitImage("Love")},
+{name:"SPIDER FRUIT",cost:12000,emoji:"🕷️",image:fruitImage("Spider")},
+{name:"PORTAL FRUIT",cost:16000,emoji:"🌀",image:fruitImage("Portal")},
+{name:"RUMBLE FRUIT",cost:21000,emoji:"⚡",image:fruitImage("Rumble")},
+{name:"PAIN FRUIT",cost:27000,emoji:"💥",image:fruitImage("Pain")},
+{name:"BLIZZARD FRUIT",cost:35000,emoji:"❄️",image:fruitImage("Blizzard")},
+{name:"GRAVITY FRUIT",cost:45000,emoji:"🪐",image:fruitImage("Gravity")},
+{name:"MAMMOTH FRUIT",cost:60000,emoji:"🦣",image:fruitImage("Mammoth")},
+{name:"T-REX FRUIT",cost:80000,emoji:"🦖",image:fruitImage("T-Rex")},
+{name:"DOUGH FRUIT",cost:110000,emoji:"🍩",image:fruitImage("Dough")},
+{name:"SHADOW FRUIT",cost:150000,emoji:"🌘",image:fruitImage("Shadow")},
+{name:"VENOM FRUIT",cost:200000,emoji:"🐍",image:fruitImage("Venom")},
+{name:"LEOPARD FRUIT",cost:270000,emoji:"🐆",image:fruitImage("Leopard")},
+{name:"KITSUNE FRUIT",cost:350000,emoji:"🦊",image:"https://cdn.sanity.io/images/pbk1a462/production/91125999d7fd1ed6a002dad191722275f2ac6261-1000x1000.webp"}
+];
+
+const defaults={
+score:0,perTap:1,autoRate:1,autoTime:10,
+tapCost:25,autoCost:50,speedCost:100,powerCost:150,
+autoBought:false,fruitLevel:0,infinite:false,
+critChance:0,multiplier:1,doubleLevel:0,
+superLevel:0,goldLevel:0,
+critCost:200,multiplierCost:300,doubleCost:400,
+superCost:500,goldCost:700,freeUpgrades:false
+};
+
+let data;
+try{
+data={...defaults,...JSON.parse(localStorage.getItem("bf_clicker_save"))};
+}catch(e){data={...defaults};}
+
+const $=id=>document.getElementById(id);
+let lastAuto=Date.now();
+let freeUpgrades=!!data.freeUpgrades;
+
+function save(){
+data.freeUpgrades=freeUpgrades;
+try{localStorage.setItem("bf_clicker_save",JSON.stringify(data));}catch(e){}
+render();
+}
+function price(n){return Math.floor(n).toLocaleString("ru-RU")}
+function canBuy(cost){return freeUpgrades||data.infinite||data.score>=cost}
+function pay(cost){if(!canBuy(cost))return false;if(!freeUpgrades&&!data.infinite)data.score-=cost;return true}
+
+function render(){
+let f=fruits[data.fruitLevel]||fruits[0];
+$("score").textContent=data.infinite?"∞":price(data.score);
+$("tapStat").textContent=price(data.perTap);
+$("autoStat").textContent=data.autoBought?price(data.autoRate):0;
+$("timeStat").textContent=data.autoTime+" секунд";
+$("fruitLevel").textContent=data.fruitLevel+1;
+$("fruitName").textContent=f.name;
+$("fruitEmoji").textContent=f.emoji||"🍎";
+
+const image=$("fruitImage");
+image.onerror=()=>{
+image.style.display="none";
+$("fruitEmoji").style.display="block";
+};
+image.onload=()=>{
+image.style.display="block";
+$("fruitEmoji").style.display="none";
+};
+
+if(f.image){
+$("fruitEmoji").style.display="none";
+image.style.display="block";
+if(image.getAttribute("src")!==f.image)image.src=f.image;
+}else{
+image.removeAttribute("src");
+image.style.display="none";
+$("fruitEmoji").style.display="block";
+}
+
+$("multiplierStat").textContent="x"+data.multiplier;
+$("critStat").textContent=data.critChance+"%";
+
+$("buyTap").textContent="Купить: "+price(data.tapCost);
+$("buyAuto").textContent=data.autoBought?"КУПЛЕНО":"Купить: "+price(data.autoCost);
+$("buySpeed").textContent="Купить: "+price(data.speedCost);
+$("buyPower").textContent="Купить: "+price(data.powerCost);
+$("buyCrit").textContent="Купить: "+price(data.critCost);
+$("buyMultiplier").textContent="Купить: "+price(data.multiplierCost);
+$("buyDouble").textContent="Купить: "+price(data.doubleCost);
+$("buySuper").textContent="Купить: "+price(data.superCost);
+$("buyGold").textContent="Купить: "+price(data.goldCost);
+
+$("buyTap").disabled=!canBuy(data.tapCost);
+$("buyAuto").disabled=data.autoBought||!canBuy(data.autoCost);
+$("buySpeed").disabled=!data.autoBought||data.autoTime<=1||!canBuy(data.speedCost);
+$("buyPower").disabled=!data.autoBought||!canBuy(data.powerCost);
+$("buyCrit").disabled=data.critChance>=90||!canBuy(data.critCost);
+$("buyMultiplier").disabled=!canBuy(data.multiplierCost);
+$("buyDouble").disabled=!canBuy(data.doubleCost);
+$("buySuper").disabled=!data.autoBought||!canBuy(data.superCost);
+$("buyGold").disabled=!canBuy(data.goldCost);
+
+let next=fruits[data.fruitLevel+1];
+$("nextFruit").textContent=next?"Следующий: "+next.name+" — "+price(next.cost)+" кликов":"Все фрукты открыты!";
+$("buyFruit").textContent=next?"Прокачать: "+price(next.cost):"МАКСИМУМ";
+$("buyFruit").disabled=!next||!canBuy(next.cost);
+
+$("infinite").textContent="Бесконечные клики: "+(data.infinite?"ВКЛ":"ВЫКЛ");
+$("freeUpgrades").textContent="⭐ Бесплатные прокачки: "+(freeUpgrades?"ВКЛ":"ВЫКЛ");
+$("tapSlider").value=Math.min(1000000,data.perTap);
+$("tapValue").textContent=price(data.perTap);
+$("autoSlider").value=Math.min(100000,data.autoRate);
+$("autoValue").textContent=price(data.autoRate);
+$("speedSlider").value=data.autoTime;
+$("speedValue").textContent=data.autoTime;
+}
+
+$("fruit").addEventListener("pointerdown",e=>{
+e.preventDefault();
+let amount=data.perTap*data.multiplier+data.goldLevel;
+let critical=Math.random()*100<data.critChance;
+if(critical)amount*=2;
+if(!data.infinite)data.score+=amount;
+$("taptext").textContent="+"+(data.infinite?"∞":price(amount))+(critical?" 💥 КРИТ!":" КЛИК!");
+save();
+});
+
+$("buyTap").onclick=()=>{
+if(!pay(data.tapCost))return;
+data.perTap++;
+data.tapCost=Math.ceil(data.tapCost*1.7);
+save();
+};
+$("buyAuto").onclick=()=>{
+if(data.autoBought||!pay(data.autoCost))return;
+data.autoBought=true;lastAuto=Date.now();save();
+};
+$("buySpeed").onclick=()=>{
+if(!data.autoBought||data.autoTime<=1||!pay(data.speedCost))return;
+data.autoTime--;
+data.speedCost=Math.ceil(data.speedCost*1.8);
+lastAuto=Date.now();save();
+};
+$("buyPower").onclick=()=>{
+if(!data.autoBought||!pay(data.powerCost))return;
+data.autoRate++;
+data.powerCost=Math.ceil(data.powerCost*1.8);
+save();
+};
+$("buyFruit").onclick=()=>{
+let next=fruits[data.fruitLevel+1];
+if(!next||!pay(next.cost))return;
+data.fruitLevel++;
+data.perTap+=2;
+save();
+};
+$("buyCrit").onclick=()=>{
+if(data.critChance>=90||!pay(data.critCost))return;
+data.critChance+=5;
+data.critCost=Math.ceil(data.critCost*1.8);
+save();
+};
+$("buyMultiplier").onclick=()=>{
+if(!pay(data.multiplierCost))return;
+data.multiplier++;
+data.multiplierCost=Math.ceil(data.multiplierCost*2);
+save();
+};
+$("buyDouble").onclick=()=>{
+if(!pay(data.doubleCost))return;
+data.doubleLevel++;
+data.perTap*=2;
+data.doubleCost=Math.ceil(data.doubleCost*2);
+save();
+};
+$("buySuper").onclick=()=>{
+if(!data.autoBought||!pay(data.superCost))return;
+data.superLevel++;
+data.autoRate*=2;
+data.superCost=Math.ceil(data.superCost*2);
+save();
+};
+$("buyGold").onclick=()=>{
+if(!pay(data.goldCost))return;
+data.goldLevel+=5;
+data.goldCost=Math.ceil(data.goldCost*2);
+save();
+};
+
+setInterval(()=>{
+if(!data.autoBought)return;
+if(Date.now()-lastAuto>=data.autoTime*1000){
+if(!data.infinite)data.score+=data.autoRate;
+lastAuto=Date.now();
+save();
+}
+},200);
+
+$("reset").onclick=()=>{
+if(confirm("Сбросить весь прогресс?")){
+data={...defaults};
+freeUpgrades=false;
+lastAuto=Date.now();
+save();
+}
+};
+
+// ВХОД В АДМИНКУ
+$("adminOpen").onclick=()=>{
+$("login").style.display="flex";
+$("adminCode").value="";
+$("loginError").textContent="";
+setTimeout(()=>$("adminCode").focus(),150);
+};
+$("cancelLogin").onclick=()=>{$("login").style.display="none"};
+
+$("loginForm").addEventListener("submit",e=>{
+e.preventDefault();
+let code=$("adminCode").value.normalize("NFC").trim().toLowerCase();
+
+if(code==="бебра"){
+$("login").style.display="none";
+$("admin").style.display="flex";
+$("loginError").textContent="";
+}else if(code==="собака"){
+$("login").style.display="none";
+$("dogAdmin").style.display="flex";
+$("loginError").textContent="";
+}else{
+$("loginError").textContent="❌ Неверный код!";
+$("adminCode").value="";
+}
+});
+
+$("closeAdmin").onclick=()=>{$("admin").style.display="none"};
+
+$("infinite").onclick=()=>{data.infinite=!data.infinite;save()};
+$("tapSlider").oninput=e=>{data.perTap=Number(e.target.value);save()};
+$("autoSlider").oninput=e=>{data.autoRate=Number(e.target.value);save()};
+$("speedSlider").oninput=e=>{data.autoTime=Number(e.target.value);lastAuto=Date.now();save()};
+
+$("give").onclick=()=>{
+let n=Math.max(0,Number($("giveAmount").value)||0);
+data.score+=n;save();
+};
+$("take").onclick=()=>{
+let n=Math.max(0,Number($("takeAmount").value)||0);
+data.score=Math.max(0,data.score-n);save();
+};
+$("setScore").onclick=()=>{
+data.score=Math.max(0,Number($("setAmount").value)||0);
+save();
+};
+$("unlock").onclick=()=>{
+data.fruitLevel=fruits.length-1;save();
+};
+$("freeUpgrades").onclick=()=>{
+freeUpgrades=!freeUpgrades;save();
+};
+$("maxStats").onclick=()=>{
+data.perTap=1000000;
+data.autoRate=100000;
+data.autoTime=1;
+data.autoBought=true;
+data.multiplier=100;
+data.critChance=90;
+data.goldLevel=100000;
+lastAuto=Date.now();
+save();
+};
+$("nextFruitAdmin").onclick=()=>{
+data.fruitLevel=Math.min(fruits.length-1,data.fruitLevel+1);save();
+};
+$("previousFruitAdmin").onclick=()=>{
+data.fruitLevel=Math.max(0,data.fruitLevel-1);save();
+};
+$("setDragon").onclick=()=>{data.fruitLevel=0;save()};
+$("setKitsune").onclick=()=>{data.fruitLevel=fruits.length-1;save()};
+
+$("resetUpgrades").onclick=()=>{
+if(confirm("Сбросить все прокачки?")){
+data.perTap=1;data.autoRate=1;data.autoTime=10;
+data.autoBought=false;data.multiplier=1;
+data.critChance=0;data.doubleLevel=0;
+data.superLevel=0;data.goldLevel=0;
+data.tapCost=25;data.autoCost=50;
+data.speedCost=100;data.powerCost=150;
+data.critCost=200;data.multiplierCost=300;
+data.doubleCost=400;data.superCost=500;data.goldCost=700;
+lastAuto=Date.now();save();
+}
+};
+$("resetProgress").onclick=()=>{
+if(confirm("Точно полностью сбросить игру?")){
+data={...defaults};freeUpgrades=false;
+lastAuto=Date.now();save();
+}
+};
+
+// КОМАНДЫ СЛАБОЙ АДМИНКИ
+$("dogGive").onclick=()=>{
+data.score+=1000;
+save();
+};
+
+$("dogTap").onclick=()=>{
+data.perTap+=1;
+save();
+};
+
+$("dogAuto").onclick=()=>{
+data.autoBought=true;
+data.autoRate+=1;
+lastAuto=Date.now();
+save();
+};
+
+$("dogSpeed").onclick=()=>{
+data.autoBought=true;
+data.autoTime=Math.max(1,data.autoTime-1);
+lastAuto=Date.now();
+save();
+};
+
+$("dogFruit").onclick=()=>{
+data.fruitLevel=Math.min(fruits.length-1,data.fruitLevel+1);
+save();
+};
+
+$("dogCrit").onclick=()=>{
+data.critChance=Math.min(90,data.critChance+5);
+save();
+};
+
+$("dogClose").onclick=()=>{
+$("dogAdmin").style.display="none";
+};
+
+render();
+</script>
+</body>
+</html>
